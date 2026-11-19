@@ -1,17 +1,34 @@
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from .config import settings
 
+_UNSUPPORTED_PG_PARAMS = {"pgbouncer", "channel_binding"}
+
 
 def _normalize_url(url: str) -> str:
     """把 Neon / 通用 Postgres 连接串转换为 SQLAlchemy + psycopg3 形式。"""
     if url.startswith("postgres://"):
-        url = "postgresql+psycopg://" + url[len("postgres://") :]
-    elif url.startswith("postgresql://"):
-        url = "postgresql+psycopg://" + url[len("postgresql://") :]
-    return url
+        url = "postgresql://" + url[len("postgres://") :]
+    if not url.startswith("postgresql://"):
+        return url
+
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k not in _UNSUPPORTED_PG_PARAMS]
+    if "sslmode" not in {k for k, _ in query}:
+        query.append(("sslmode", "require"))
+    return urlunsplit(
+        (
+            "postgresql+psycopg",
+            parts.netloc,
+            parts.path,
+            urlencode(query),
+            parts.fragment,
+        )
+    )
 
 
 def _create_engine():

@@ -1,5 +1,6 @@
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
+vercel-runtime==0.26.0
 SQLAlchemy==2.0.36
 PyMySQL==1.1.1
 psycopg[binary]>=3.2,<3.3
