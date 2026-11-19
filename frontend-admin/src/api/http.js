@@ -3,7 +3,10 @@ import { ElMessage } from 'element-plus'
 import router from '../router'
 import { useAuthStore } from '../stores/auth'
 
-const http = axios.create({ baseURL: '/api', timeout: 20000 })
+const http = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE || '/api',
+  timeout: 20000
+})
 
 http.interceptors.request.use((config) => {
   const auth = useAuthStore()

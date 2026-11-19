@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -32,7 +33,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-Path(settings.upload_dir, "questions").mkdir(parents=True, exist_ok=True)
+_upload_dir = Path(settings.upload_dir)
+try:
+    (_upload_dir / "questions").mkdir(parents=True, exist_ok=True)
+except OSError:
+    # Serverless 只允许写 /tmp
+    _upload_dir = Path("/tmp/uploads")
+    (_upload_dir / "questions").mkdir(parents=True, exist_ok=True)
+settings.upload_dir = str(_upload_dir)
 app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 
 for module in (
@@ -53,9 +61,28 @@ for module in (
     app.include_router(module.router)
 
 
+def init_db():
+    Base.metadata.create_all(bind=engine)
+    if os.getenv("SEED_ON_START", "0") == "1":
+        try:
+            from .seed import seed
+
+            seed()
+        except Exception:
+            # 并发冷启动可能重复插入，忽略即可（seed 内部会先检查数据是否存在）
+            pass
+
+
+# Serverless 环境下 startup 事件不保证触发，这里在模块导入时兜底初始化
+try:
+    init_db()
+except Exception:
+    pass
+
+
 @app.on_event("startup")
 def on_startup():
-    Base.metadata.create_all(bind=engine)
+    init_db()
 
 
 @app.get("/api/health")

@@ -2,7 +2,10 @@ import axios from 'axios'
 import { showToast } from 'vant'
 import router from '../router'
 
-const http = axios.create({ baseURL: '/api', timeout: 20000 })
+const http = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE || '/api',
+  timeout: 20000
+})
 
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem('cand_token')
