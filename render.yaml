@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: mindexam-exam
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/render/Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: mindexam-kv
+          property: connectionString
+      - key: SEED_ON_START
+        value: "1"
+      - key: SESSION_DAYS
+        value: "7"
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: TZ
+        value: Asia/Shanghai
+
+  - type: redis
+    name: mindexam-kv
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
