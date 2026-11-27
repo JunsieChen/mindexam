@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>MindExam 考试平台</title><link rel="stylesheet" href="/ui.css"><script defer src="/ui.js"></script><link rel="stylesheet" href="/outline.css"><script defer src="/outline.js"></script><link rel="stylesheet" href="/lists.css"><script defer src="/lists.js"></script><script defer src="/dictionary.js"></script><script defer src="/papers.js"></script><link rel="stylesheet" href="/exam-views.css"><script defer src="/exam-views.js"></script></head><body><main id="root"></main><dialog id="modal"></dialog>
+<template id="welcome-template">
+  <dialog class="candidate-welcome" aria-labelledby="welcome-title" aria-describedby="welcome-subtitle">
+    <div class="welcome-mast">MindExam考试平台</div>
+    <section class="welcome-card">
+      <img class="welcome-logo" src="/assets/MIMO · Zippy闪答精灵备份@2x.png" alt="">
+      <h2 id="welcome-title" tabindex="-1" autofocus>欢迎使用MindExam考生端</h2>
+      <p id="welcome-subtitle">三步完成一场考试</p>
+      <ol>
+        <li><img src="/assets/考试安排@2x.png" alt=""><div><b>查看考试安排</b><p>首页可查看「未开始 / 进行中 / 已结束」的全部考试及考试须知</p></div></li>
+        <li><img src="/assets/扫码入场@2x.png" alt=""><div><b>扫码入场</b><p>开考前点击右上角「扫码」按钮扫描考场码，核验通过后进入考试</p></div></li>
+        <li><img src="/assets/答题与查分@2x.png" alt=""><div><b>答题与查分</b><p>交卷后按本场考试的公布方式查看成绩与答题详情</p></div></li>
+      </ol>
+      <button type="button">开始使用</button>
+    </section>
+  </dialog>
+</template><div id="notice" role="status"></div><div class="outline-ui"><div class="modal-mask" id="create-modal">
+  <div class="modal" style="width:460px">
+    <div class="modal-header">
+      <h3>新建大纲</h3>
+      <button class="modal-close" id="create-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row field" id="f-cname">
+        <div class="f-label"><span class="req">*</span>大纲名称：</div>
+        <div class="f-main">
+          <div class="f-input-box">
+            <input type="text" id="create-name" placeholder="请输入大纲名称">
+          </div>
+          <div class="err-msg" id="create-name-err"></div>
+        </div>
+      </div>
+      <div class="form-row field" id="f-level">
+        <div class="f-label"><span class="req">*</span>大纲层级：</div>
+        <div class="f-main">
+          <div class="level-options" id="level-options">
+            <button type="button" class="level-opt" data-level="1">1</button>
+            <button type="button" class="level-opt" data-level="2">2</button>
+            <button type="button" class="level-opt" data-level="3">3</button>
+            <button type="button" class="level-opt" data-level="4">4</button>
+            <button type="button" class="level-opt" data-level="5">5</button>
+          </div>
+          <div class="err-msg" id="level-err"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span class="foot-note">注：仅最末级可挂题目</span>
+      <button class="btn-outline" id="create-cancel">取消</button>
+      <button class="btn-ok" id="create-ok">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="back-modal">
+  <div class="modal" style="width:400px">
+    <div class="modal-header">
+      <h3>返回</h3>
+      <button class="modal-close" id="back-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body confirm-body">当前存在未保存的分类，请确认是否返回</div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="back-cancel">取消</button>
+      <button class="btn-ok" id="back-ok">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 发布二次确认弹窗 -->
+<div class="modal-mask" id="publish-modal">
+  <div class="modal" style="width:400px">
+    <div class="modal-header">
+      <h3>发布</h3>
+      <button class="modal-close" id="publish-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body confirm-body">发布后大纲将被引用，请确认是否发布</div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="publish-cancel">取消</button>
+      <button class="btn-ok" id="publish-ok">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="import-modal">
+  <div class="modal rs-modal" style="width:640px">
+    <div class="modal-header">
+      <h3 id="import-title">批量导入</h3>
+      <button class="modal-close" id="import-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding:0"><div id="import-body" style="padding:16px 24px"></div></div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="import-cancel">取消</button>
+      <button class="btn-ok" id="import-ok" disabled>开始导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 大纲导入模板预览弹窗（一份文件 = 一个完整大纲） -->
+<div class="modal-mask" id="tpl-modal">
+  <div class="modal" style="width:820px">
+    <div class="modal-header">
+      <h3>下载模板</h3>
+      <button class="modal-close" id="tpl-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tp-file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
+        <div>
+          <b>考核大纲导入模板.xlsx</b>
+          <span>xlsx格式 · 更新于 <i id="tpl-time"></i></span>
+        </div>
+      </div>
+      <b class="tp-sub">模板结构预览</b>
+      <table class="tp-table">
+        <thead>
+          <tr><th>一级分类</th><th>二级分类</th><th>三级分类</th><th>四级分类</th><th>五级分类</th></tr>
+        </thead>
+        <tbody>
+          <tr class="tp-hint"><td colspan="5">此模板为最高层级示例，请根据大纲层级删除列；大纲示例格式如下，请在导入前删除本说明行及示例数据</td></tr>
+          <tr>
+            <td rowspan="4">一级分类001</td>
+            <td rowspan="2">二级分类001</td>
+            <td rowspan="2">三级分类001</td>
+            <td>四级分类001</td>
+            <td>五级分类001</td>
+          </tr>
+          <tr><td>四级分类002</td><td>五级分类002</td></tr>
+          <tr>
+            <td rowspan="2">二级分类002</td>
+            <td rowspan="2">三级分类002</td>
+            <td>四级分类003</td>
+            <td>五级分类003</td>
+          </tr>
+          <tr><td>四级分类004</td><td>五级分类004</td></tr>
+        </tbody>
+      </table>
+      <div class="tp-note">一份模板文件对应一个完整大纲；导入时以文件名作为大纲名称，请勿与已有大纲重名</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="tpl-cancel">取消</button>
+      <button class="btn-ok" id="tpl-dl">下载模板</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="cp-modal">
+  <div class="modal" style="width:620px">
+    <div class="modal-header">
+      <h3>新建试卷</h3>
+      <button class="modal-close" id="cp-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="type-cards">
+        <button type="button" aria-pressed="false" class="type-card" data-mode="smart">
+          <h4>智能抽题</h4>
+          <p>按大纲 + 题型 + 题量规则<br>随机抽题</p>
+        </button>
+        <button type="button" aria-pressed="false" class="type-card" data-mode="manual">
+          <h4>手动选题</h4>
+          <p>支持按大纲、题型筛选<br>逐题勾选</p>
+        </button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="cp-cancel">取消</button>
+      <button class="btn-ok" id="cp-ok">确认</button>
+    </div>
+  </div>
+</div>
+<div class="drawer-mask" id="qbank-drawer">
+  <div class="drawer">
+    <div class="drawer-head">
+      <span>从题库选题</span>
+      <button class="modal-close" id="qb-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="drawer-filters">
+      <div class="select-box" style="width:150px;flex:none"><select id="qb-type">
+        <option value="">请选择题型</option>
+        <option>单选</option><option>多选</option><option>判断</option>
+      </select></div>
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="qb-kw" placeholder="请输入题干">
+      </div>
+    </div>
+    <div class="drawer-count" id="qb-count"></div>
+    <div class="panel" id="qb-panel"><div class="panel-body"></div><div class="pagination"></div></div>
+    <div class="drawer-foot">
+      <button class="btn-outline" id="qb-cancel">取消</button>
+      <button class="btn-ok" id="qb-ok">加入试卷</button>
+    </div>
+  </div>
+</div>
+</div><div class="outline-ui"><dialog class="modal question-dialog" id="question-template" aria-labelledby="question-template-title" style="width:900px">
+    <div class="modal-header">
+      <h3 id="question-template-title">下载模板</h3>
+      <button class="modal-close" id="qtpl-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tp-file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
+        <div>
+          <b>题库批量导入模板.xlsx</b>
+          <span>xlsx格式 · 更新于 <i id="qtpl-time"></i></span>
+        </div>
+      </div>
+      <b class="tp-sub">模板结构预览</b>
+      <table class="tp-table">
+        <thead>
+          <tr><th style="width:64px">题型</th><th>题干</th><th style="width:90px">选项一</th><th style="width:90px">选项二</th><th style="width:96px">选项三</th><th style="width:78px">正确答案</th><th style="width:120px">关联大纲</th><th style="width:130px">分类路径</th><th style="width:110px">答案解析</th></tr>
+        </thead>
+        <tbody>
+          <tr class="tp-hint"><td colspan="9">一行一道题；「题型」「关联大纲」「分类路径」三列均为下拉选择，「分类路径」联动出所选大纲下的末级分类路径；需要更多选项时在模板中自行追加「选项四」「选项五」…列；判断题选项列留空；请在导入前删除本说明行及示例数据</td></tr>
+          <tr>
+            <td>单选</td>
+            <td style="text-align:left">题干示例001</td>
+            <td>选项一</td>
+            <td>选项二</td>
+            <td class="tp-empty"></td>
+            <td>2</td>
+            <td>002 精神科规范化培训考核大纲</td>
+            <td>一级名称001/二级名称001/三级名称001</td>
+            <td>答案解析示例001</td>
+          </tr>
+          <tr>
+            <td>多选</td>
+            <td style="text-align:left">题干示例002</td>
+            <td>选项一</td>
+            <td>选项二</td>
+            <td>选项三</td>
+            <td>1,3</td>
+            <td>002 精神科规范化培训考核大纲</td>
+            <td>一级名称001/二级名称001/三级名称002</td>
+            <td>答案解析示例002</td>
+          </tr>
+          <tr>
+            <td>判断</td>
+            <td style="text-align:left">题干示例003</td>
+            <td class="tp-empty"></td>
+            <td class="tp-empty"></td>
+            <td class="tp-empty"></td>
+            <td>正确</td>
+            <td>004 护理三基培训考核大纲</td>
+            <td>基础护理/无菌操作</td>
+            <td>答案解析示例003</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="tp-note">一行一道题；「题型」「关联大纲」「分类路径」三列均已内置下拉——题型为 单选 / 多选 / 判断 三选一；先在「关联大纲」列选择启用的大纲（数据源为启用的大纲，模板附隐藏工作表「大纲列表」），「分类路径」列会联动出该大纲下的末级分类路径（多级以 / 分隔），未选大纲时该列下拉列出全部末级分类路径；正确答案填选项序号——1 = 选项一、2 = 选项二、3 = 选项三…依此类推；多选的多个序号用逗号分隔（中英文逗号均可，如 1,3 或 1，3）；判断题填「正确 / 错误」；序号不得超过已填选项列数</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="qtpl-cancel">取消</button>
+      <button class="btn-ok" id="question-template-download">下载模板</button>
+    </div>
+  </dialog>
+<dialog id="question-import" class="modal question-dialog" style="width:640px" aria-labelledby="question-import-title">
+    <div class="modal-header">
+      <h3 id="question-import-title">批量导入题目</h3>
+      <button class="modal-close" id="question-import-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding:0"><div style="padding:16px 24px"><div class="im-step"><span class="no">1</span><div><b>下载模板</b>，按模板列顺序与填写规则整理数据</div></div>
+<div class="im-step"><span class="no">2</span><div><b>上传文件</b>，系统自动校验并逐行列出校验结果</div></div>
+<div class="im-step"><span class="no">3</span><div><b>确认导入</b>，仅校验通过的数据导入，失败行不影响其余数据</div></div>
+<div class="im-tpl-box"><div class="im-tpl-title"><b>模板说明（一行一道题，选项列可自行追加）</b><button type="button" class="btn-ghost" id="question-preview">下载模板</button></div>
+<div class="im-cols"><span class="im-col req">题型</span><span class="im-col req">题干</span><span class="im-col">选项一</span><span class="im-col">选项二</span><span class="im-col req">正确答案</span><span class="im-col req">关联大纲</span><span class="im-col req">分类路径</span><span class="im-col">答案解析</span></div><div class="im-rules">· 题型仅限 单选 / 多选 / 判断，判断题选项列留空<br>· 选项至少填写「选项一」「选项二」两列；需要更多选项时在模板中自行追加「选项三」「选项四」…列，正确答案填对应的选项序号<br>· 题干必填、≤500 字<br>· 正确答案填选项序号：1 = 选项一、2 = 选项二、3 = 选项三…依此类推；单选填 1 个序号，多选填多个序号并用逗号分隔（中英文逗号均可，如 1,3 或 1，3）；判断填 正确 / 错误；序号不得超过已填选项列数<br>· 「题型」「关联大纲」「分类路径」三列在模板中均为下拉选择：题型为 单选 / 多选 / 判断；「关联大纲」数据源 = 启用的大纲；「分类路径」联动出所选大纲下的末级分类路径（多级以 / 分隔），未选大纲时列出全部末级分类路径，建议先选大纲再选路径</div></div><button type="button" class="im-upload" id="question-drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span class="upload-title">点击选择文件或将文件拖拽到此处</span><span>支持 .xlsx / .xls / .csv 格式，单文件 ≤5MB</span></button>
+<input type="file" id="question-workbook" accept=".xlsx,.xls,.csv" hidden>
+<div id="question-check" aria-live="polite"></div></div></div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="question-import-cancel">取消</button>
+      <button class="btn-ok" id="question-commit" disabled>开始导入</button>
+    </div>
+  </dialog></div><div class="outline-ui"><dialog class="modal question-dialog" id="stutpl-modal" style="width:640px">
+    <div class="modal-header">
+      <h3>下载模板</h3>
+      <button class="modal-close" id="stutpl-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tp-file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
+        <div>
+          <b>学生导入模板.xlsx</b>
+          <span>xlsx格式 · 更新于 <i id="stutpl-time"></i></span>
+        </div>
+      </div>
+      <b class="tp-sub">模板结构预览</b>
+      <table class="tp-table">
+        <thead>
+          <tr><th style="width:120px">姓名</th><th style="width:150px">手机号</th><th>所属机构</th></tr>
+        </thead>
+        <tbody>
+          <tr class="tp-hint"><td colspan="3">一行一名考生；手机号为考生登录账号；「所属机构」列为下拉选择；请在导入前删除本说明行及示例数据</td></tr>
+          <tr>
+            <td>姓名示例001</td>
+            <td>13700000001</td>
+            <td>浙江省第一医院</td>
+          </tr>
+          <tr>
+            <td>姓名示例002</td>
+            <td>13700000002</td>
+            <td>浙江省第二医院</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="tp-note">手机号 11 位、全平台唯一（即考生登录账号）；「所属机构」列为下拉选择，数据源为机构管理中已启用的机构</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="stutpl-cancel">取消</button>
+      <button class="btn-ok" id="stutpl-dl">下载模板</button>
+    </div>
+  </dialog><dialog class="modal question-dialog" id="orgtpl-modal" style="width:640px">
+    <div class="modal-header">
+      <h3>下载模板</h3>
+      <button class="modal-close" id="orgtpl-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tp-file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
+        <div>
+          <b>机构导入模板.xlsx</b>
+          <span>xlsx格式 · 更新于 <i id="orgtpl-time"></i></span>
+        </div>
+      </div>
+      <b class="tp-sub">模板结构预览</b>
+      <table class="tp-table">
+        <thead>
+          <tr><th style="width:220px">机构名称</th><th>状态</th></tr>
+        </thead>
+        <tbody>
+          <tr class="tp-hint"><td colspan="2">一行一个机构；状态留空默认启用；请在导入前删除本说明行及示例数据</td></tr>
+          <tr>
+            <td>机构名称001</td>
+            <td>启用</td>
+          </tr>
+          <tr>
+            <td>机构名称002</td>
+            <td>停用</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="tp-note">机构名称必填、≤30 字且不可与已有机构重名；状态仅支持「启用 / 停用」，留空默认启用</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="orgtpl-cancel">取消</button>
+      <button class="btn-ok" id="orgtpl-dl">下载模板</button>
+    </div>
+  </dialog><dialog class="modal question-dialog" id="exam-modal" style="width:640px">
+    <div class="modal-header">
+      <h3 id="exam-modal-title">新建考试</h3>
+      <button class="modal-close" id="exam-close" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="exam-sec-title first">基本信息</div>
+      <div class="exam-form-grid">
+        <div class="form-row field span2" id="f-exam-name">
+          <div class="f-label"><span class="req">*</span>考试名称：</div>
+          <div class="f-main">
+            <div class="f-input-box">
+              <input type="text" id="exam-name" maxlength="30" placeholder="请输入考试名称">
+            </div>
+            <div class="err-msg" id="exam-name-err"></div>
+          </div>
+        </div>
+        <div class="form-row field span2" id="f-exam-paper">
+          <div class="f-label"><span class="req">*</span>关联试卷：</div>
+          <div class="f-main">
+            <div class="f-input-box">
+              <select id="exam-paper" style="flex:1;border:none;outline:none;height:100%;font-size:14px;color:var(--text-main);background:transparent">
+                <option value="">请选择试卷</option>
+              </select>
+            </div>
+            <div class="f-hint" id="exam-paper-hint">仅可选择「启用」状态的试卷</div>
+            <div class="err-msg" id="exam-paper-err"></div>
+          </div>
+        </div>
+        <div class="form-row field" id="f-exam-start">
+          <div class="f-label"><span class="req">*</span>开始时间：</div>
+          <div class="f-main">
+            <div class="f-input-box dt-row">
+              <input type="date" id="exam-start-date">
+              <select id="exam-start-h" aria-label="开始小时"></select>
+              <span class="dt-colon">:</span>
+              <select id="exam-start-m" aria-label="开始分钟"></select>
+            </div>
+            <div class="err-msg" id="exam-start-err"></div>
+          </div>
+        </div>
+        <div class="form-row field" id="f-exam-end">
+          <div class="f-label"><span class="req">*</span>结束时间：</div>
+          <div class="f-main">
+            <div class="f-input-box dt-row">
+              <input type="date" id="exam-end-date">
+              <select id="exam-end-h" aria-label="结束小时"></select>
+              <span class="dt-colon">:</span>
+              <select id="exam-end-m" aria-label="结束分钟"></select>
+            </div>
+            <div class="err-msg" id="exam-end-err"></div>
+          </div>
+        </div>
+        <div class="form-row field" id="f-exam-duration">
+          <div class="f-label"><span class="req">*</span>考试时长：</div>
+          <div class="f-main">
+            <div class="f-input-box dur-box">
+              <span class="dur-val pending" id="exam-duration-val">—</span>
+              <span class="dur-auto">自动计算</span>
+            </div>
+            <div class="f-hint">由开始时间至结束时间自动计算，不可单独修改</div>
+            <div class="err-msg" id="exam-duration-err"></div>
+          </div>
+        </div>
+        <div class="form-row field" id="f-exam-scope">
+          <div class="f-label"><span class="req">*</span>考生范围：</div>
+          <div class="f-main">
+            <div class="ms-wrap" id="exam-scope-wrap">
+              <div class="ms-box" id="exam-scope-box">
+                <span class="ms-chips" id="exam-scope-chips"></span>
+                <svg class="ms-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+              </div>
+              <div class="ms-menu" id="exam-scope-menu"></div>
+            </div>
+            <div class="f-hint" id="exam-scope-hint"></div>
+            <div class="err-msg" id="exam-scope-err"></div>
+          </div>
+        </div>
+      </div>
+      <div class="exam-sec-title">考试规则</div>
+      <div class="exam-form-grid">
+        <div class="form-row field" id="f-exam-entry">
+          <div class="f-label"><span class="req">*</span>入场方式：</div>
+          <div class="f-main">
+            <div class="f-input-box">
+              <select id="exam-entry" style="flex:1;border:none;outline:none;height:100%;font-size:14px;color:var(--text-main);background:transparent">
+                <option value="名单内扫码">名单内扫码</option>
+                <option value="扫码入场">扫码入场</option>
+              </select>
+            </div>
+            <div class="f-hint">名单内扫码：仅考生名单内人员验证入场；扫码入场：扫码即可进入考场</div>
+            <div class="err-msg" id="exam-entry-err"></div>
+          </div>
+        </div>
+        <div class="form-row field" id="f-exam-publish">
+          <div class="f-label"><span class="req">*</span>成绩公布：</div>
+          <div class="f-main">
+            <div class="f-input-box">
+              <select id="exam-publish" style="flex:1;border:none;outline:none;height:100%;font-size:14px;color:var(--text-main);background:transparent">
+                <option value="考试结束后公布">考试结束后公布</option>
+                <option value="交卷后立即公布">交卷后立即公布</option>
+              </select>
+            </div>
+            <div class="err-msg" id="exam-publish-err"></div>
+          </div>
+        </div>
+      </div>
+      <div class="exam-form-grid"><div class="form-row field" id="f-exam-late"><div class="f-label">允许迟到（分钟）</div><div class="f-input-box"><input id="exam-late" type="number" min="0" max="120"></div><div class="err-msg" id="exam-late-err"></div></div></div>
+<div class="exam-sec-title">防作弊策略</div>
+      <div class="exam-anti-row field" id="f-exam-screen">
+        <label><input type="checkbox" id="exam-screen-chk">防切屏检测</label>
+        <span id="exam-screen-extra">
+          <span style="display:inline-flex;align-items:center;gap:6px">切屏阈值
+            <span class="exam-mini-box"><input type="number" id="exam-screen-limit" min="1" max="99" step="1" placeholder="阈值"> 次</span>
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:6px">超阈值规则
+            <span class="exam-mini-box"><select id="exam-screen-rule"><option value="自动交卷">自动交卷</option><option value="记为违纪并警告">记为违纪并警告</option></select></span>
+          </span>
+        </span>
+        <div class="err-msg" id="exam-screen-err" style="flex-basis:100%"></div>
+      </div>
+      <div class="exam-check-row" style="margin-bottom:4px">
+        <label><input type="checkbox" id="exam-shuffle-q">题目顺序按考生随机</label>
+        <label><input type="checkbox" id="exam-shuffle-o">选项顺序按考生随机</label>
+        <label><input type="checkbox" id="exam-auto-submit">超时自动交卷</label>
+        <label><input type="checkbox" id="exam-allow-early">允许提前交卷</label>
+      </div>
+      <div class="exam-sec-title" style="margin-top:14px">考试说明</div>
+      <div class="form-row field" id="f-exam-desc" style="margin-bottom:0">
+        <div class="f-main" style="flex:1">
+          <div class="exam-textarea"><textarea id="exam-desc" maxlength="200" placeholder="选填，将展示给考生（如考试纪律、注意事项）"></textarea></div>
+          <div class="exam-count"><span id="exam-desc-count">0</span>/200</div>
+          <div class="err-msg" id="exam-desc-err"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span role="alert" id="exam-err"></span><button class="btn-outline" id="exam-cancel">取消</button>
+      <button class="btn-outline" id="exam-draft">存为草稿</button>
+      <button class="btn-ok" id="exam-ok">发布</button>
+    </div>
+  </dialog></div></body></html>

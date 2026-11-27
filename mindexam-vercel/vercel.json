@@ -1,0 +1,10 @@
+{
+  "buildCommand": "python3 build_static.py",
+  "outputDirectory": "public",
+  "functions": {"api/index.py": {"includeFiles": "app/**/*.py"}},
+  "rewrites": [
+    {"source": "/api/:role(pc|h5)/:rest*", "destination": "/api/index?endpoint=:role/:rest*"},
+    {"source": "/pc", "destination": "/index.html"},
+    {"source": "/h5", "destination": "/index.html"}
+  ]
+}
