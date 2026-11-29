@@ -483,13 +483,20 @@ def service(db,path,d,token,now):
             qr=QRCode(None,1);qr.addData(url);qr.make()
             return {'matrix':qr.modules,'url':url}
         if path=='list':
-            for e in records(db,'考试'):
+            kinds=set(KINDS)&allowed | {'考试'}
+            if '大纲' in kinds:kinds.add('题目')
+            grouped={k:[] for k in kinds}
+            placeholders=','.join('?' for _ in kinds)
+            for row in db.execute(f'select id,kind,body from records where kind in ({placeholders}) order by id desc',tuple(kinds)):
+                grouped[row['kind']].append(dict(json.loads(row['body']),id=row['id']))
+            exams={e['id']:e for e in grouped['考试']}
+            for e in exams.values():
                 if now>=e['end']:db.execute("update requests set status='已失效' where exam=? and status='待核实'",(e['id'],))
             for a in db.execute('select * from attempts where finished is null and deadline<=?',(now,)).fetchall():
-                if record(db,'考试',a['exam']).get('autoSubmit',True):finish(db,a,now)
-            result={k:[{key:v for key,v in row.items() if key not in ('salt','digest')} for row in records(db,k) if visible(k,row)] for k in KINDS if k in allowed}
+                if exams[a['exam']].get('autoSubmit',True):finish(db,a,now)
+            result={k:[{key:v for key,v in row.items() if key not in ('salt','digest')} for row in grouped[k] if visible(k,row)] for k in KINDS if k in allowed}
             if '大纲' in result:
-                questions=records(db,'题目')
+                questions=grouped['题目']
                 for outline in result['大纲']:
                     linked=[link for q in questions for link in question_links(q) if link['outline']==outline['name']]
                     paths=set(outline.get('items',[]))
@@ -498,14 +505,14 @@ def service(db,path,d,token,now):
             if '申请' in allowed:
                 result['申请']=[dict(r) for r in db.execute('select r.*,p.name,p.org from requests r left join profiles p using(phone)')]
             if '申请' in result:
-                for r in result['申请']:r['examName']=record(db,'考试',r['exam'])['name']
+                for r in result['申请']:r['examName']=exams[r['exam']]['name']
             if '成绩' in allowed:
                 result['成绩']=[dict(r) for r in db.execute('select exam,phone,finished,score from attempts where finished is not null')]
             if '成绩' in result:
-                for r in result['成绩']:r['examName']=record(db,'考试',r['exam'])['name']
+                for r in result['成绩']:r['examName']=exams[r['exam']]['name']
             for key in ('申请','成绩'):
                 if key in result and scopes:
-                    result[key]=[r for r in result[key] if visible('考试',record(db,'考试',r['exam']))]
+                    result[key]=[r for r in result[key] if visible('考试',exams[r['exam']])]
             return result
         if path in ('update','delete'):
             k=d['kind'];old=record(db,k,int(d['id']))
